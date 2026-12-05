@@ -1,0 +1,63 @@
+
+x-sure-env: &sure-env
+  SELF_HOSTED: "true"
+  RAILS_ENV: production
+  SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Required}
+
+  RAILS_FORCE_SSL: "false"
+  RAILS_ASSUME_SSL: "true"
+
+  APP_DOMAIN: ${APP_DOMAIN}
+  ALLOWED_HOSTS: ${APP_DOMAIN}
+  ALLOWED_ORIGINS: https://${APP_DOMAIN}
+
+  DB_HOST: ${DB_HOST}
+  DB_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+  REDIS_URL: ${REDIS_URL}
+  OPENAI_ACCESS_TOKEN: ""
+  TZ: America/Bogota
+
+x-sure-build: &sure-build
+  image: sure-custom:local
+  build:
+    context: .
+    dockerfile: Dockerfile
+  pull_policy: build
+
+services:
+  web:
+    <<: *sure-build
+    restart: unless-stopped
+    environment:
+      <<: *sure-env
+    expose:
+      - "3000"
+    volumes:
+      - sure-storage:/rails/storage
+    networks:
+      - sure-network
+      - dokploy-network
+
+  worker:
+    <<: *sure-build
+    restart: unless-stopped
+    command: bundle exec sidekiq
+    environment:
+      <<: *sure-env
+    volumes:
+      - sure-storage:/rails/storage
+    networks:
+      - sure-network
+
+volumes:
+  sure-storage:
+
+networks:
+  sure-network:
+    external: true
+  dokploy-network:
+    external: true
