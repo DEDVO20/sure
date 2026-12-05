@@ -22,15 +22,15 @@ x-sure-env: &sure-env
   TZ: America/Bogota
 
 x-sure-build: &sure-build
-  image: sure-custom:local
-  build:
-    context: .
-    dockerfile: Dockerfile
-  pull_policy: build
+  context: .
+  dockerfile: Dockerfile
 
 services:
   web:
-    <<: *sure-build
+    image: sure-web:local
+    build:
+      <<: *sure-build
+    pull_policy: build
     restart: unless-stopped
     environment:
       <<: *sure-env
@@ -43,7 +43,10 @@ services:
       - dokploy-network
 
   worker:
-    <<: *sure-build
+    image: sure-worker:local
+    build:
+      <<: *sure-build
+    pull_policy: build
     restart: unless-stopped
     command: bundle exec sidekiq
     environment:
